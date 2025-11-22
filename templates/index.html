@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SHL Assessment Recommendation System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --shl-blue: #0066cc;
+            --shl-dark: #1a1a2e;
+        }
+        body {
+            background-color: #f5f7fa;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .navbar {
+            background: linear-gradient(135deg, var(--shl-dark) 0%, #16213e 100%);
+        }
+        .hero-section {
+            background: linear-gradient(135deg, var(--shl-blue) 0%, #004999 100%);
+            color: white;
+            padding: 60px 0;
+            margin-bottom: 40px;
+        }
+        .search-container {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            margin-top: -80px;
+        }
+        .form-control:focus {
+            border-color: var(--shl-blue);
+            box-shadow: 0 0 0 0.2rem rgba(0, 102, 204, 0.25);
+        }
+        .btn-primary {
+            background-color: var(--shl-blue);
+            border-color: var(--shl-blue);
+            padding: 12px 30px;
+        }
+        .btn-primary:hover {
+            background-color: #0052a3;
+            border-color: #0052a3;
+        }
+        .result-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 15px rgba(0,0,0,0.08);
+            transition: transform 0.2s, box-shadow 0.2s;
+            border-left: 4px solid var(--shl-blue);
+        }
+        .result-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 25px rgba(0,0,0,0.12);
+        }
+        .badge-type {
+            font-size: 0.75rem;
+            padding: 5px 10px;
+            margin: 2px;
+            border-radius: 20px;
+        }
+        .badge-K { background-color: #28a745; color: white; }
+        .badge-P { background-color: #6f42c1; color: white; }
+        .badge-A { background-color: #fd7e14; color: white; }
+        .badge-C { background-color: #17a2b8; color: white; }
+        .badge-B { background-color: #e83e8c; color: white; }
+        .badge-S { background-color: #6c757d; color: white; }
+        .badge-D { background-color: #20c997; color: white; }
+        .badge-E { background-color: #ffc107; color: #333; }
+        .support-badge {
+            font-size: 0.7rem;
+            padding: 3px 8px;
+        }
+        .loading {
+            display: none;
+        }
+        .loading.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+        }
+        .spinner-border {
+            width: 3rem;
+            height: 3rem;
+        }
+        #results-count {
+            color: #666;
+            margin-bottom: 20px;
+        }
+        .assessment-name {
+            color: var(--shl-blue);
+            text-decoration: none;
+            font-weight: 600;
+        }
+        .assessment-name:hover {
+            text-decoration: underline;
+        }
+        .footer {
+            background-color: var(--shl-dark);
+            color: #aaa;
+            padding: 20px 0;
+            margin-top: 50px;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-dark">
+        <div class="container">
+            <a class="navbar-brand" href="#">
+                <strong>SHL</strong> Assessment Recommender
+            </a>
+        </div>
+    </nav>
+
+    <section class="hero-section text-center">
+        <div class="container">
+            <h1 class="display-5 fw-bold mb-3">Find the Right Assessment</h1>
+            <p class="lead mb-0">Enter a job description or query to get personalized assessment recommendations</p>
+        </div>
+    </section>
+
+    <div class="container">
+        <div class="search-container">
+            <form id="search-form">
+                <div class="mb-3">
+                    <label for="query" class="form-label fw-bold">Job Description or Query</label>
+                    <textarea
+                        class="form-control"
+                        id="query"
+                        rows="4"
+                        placeholder="Example: I am hiring for Java developers who can also collaborate effectively with my business teams. Looking for an assessment that can be completed in 40 minutes."
+                        required
+                    ></textarea>
+                </div>
+                <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" class="bi bi-search me-2" viewBox="0 0 16 16">
+                            <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/>
+                        </svg>
+                        Get Recommendations
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <div class="loading mt-5" id="loading">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <span class="ms-3">Finding the best assessments for you...</span>
+        </div>
+
+        <div id="results" class="mt-5" style="display: none;">
+            <h3 class="mb-3">Recommended Assessments</h3>
+            <p id="results-count"></p>
+            <div id="results-list"></div>
+        </div>
+
+        <div id="error" class="alert alert-danger mt-5" style="display: none;"></div>
+    </div>
+
+    <footer class="footer text-center">
+        <div class="container">
+            <p class="mb-0">SHL Assessment Recommendation System - GenAI Project</p>
+        </div>
+    </footer>
+
+    <script>
+        const API_URL = window.location.origin;
+
+        document.getElementById('search-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const query = document.getElementById('query').value.trim();
+            if (!query) return;
+
+            // Show loading, hide results and error
+            document.getElementById('loading').classList.add('active');
+            document.getElementById('results').style.display = 'none';
+            document.getElementById('error').style.display = 'none';
+
+            try {
+                const response = await fetch(`${API_URL}/recommend`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ query: query })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                displayResults(data.recommended_assessments);
+
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('error').textContent = `Error: ${error.message}. Please try again.`;
+                document.getElementById('error').style.display = 'block';
+            } finally {
+                document.getElementById('loading').classList.remove('active');
+            }
+        });
+
+        function getTypeBadgeClass(type) {
+            const typeMap = {
+                'Knowledge & Skills': 'badge-K',
+                'Personality & Behavior': 'badge-P',
+                'Ability & Aptitude': 'badge-A',
+                'Competencies': 'badge-C',
+                'Biodata & Situational Judgement': 'badge-B',
+                'Simulations': 'badge-S',
+                'Development & 360': 'badge-D',
+                'Assessment Exercises': 'badge-E'
+            };
+            return typeMap[type] || 'bg-secondary';
+        }
+
+        function displayResults(assessments) {
+            const resultsDiv = document.getElementById('results-list');
+            const countDiv = document.getElementById('results-count');
+
+            resultsDiv.innerHTML = '';
+            countDiv.textContent = `Found ${assessments.length} matching assessments`;
+
+            assessments.forEach((assessment, index) => {
+                const card = document.createElement('div');
+                card.className = 'result-card';
+
+                const typeBadges = assessment.test_type.map(type =>
+                    `<span class="badge badge-type ${getTypeBadgeClass(type)}">${type}</span>`
+                ).join('');
+
+                const duration = assessment.duration ? `${assessment.duration} minutes` : 'N/A';
+                const description = assessment.description || 'No description available';
+
+                card.innerHTML = `
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <h5 class="mb-1">
+                                <a href="${assessment.url}" target="_blank" class="assessment-name">
+                                    ${index + 1}. ${assessment.name}
+                                </a>
+                            </h5>
+                            <p class="text-muted small mb-2">${description.substring(0, 200)}${description.length > 200 ? '...' : ''}</p>
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        ${typeBadges}
+                    </div>
+                    <div class="d-flex gap-3 text-muted small">
+                        <span><strong>Duration:</strong> ${duration}</span>
+                        <span>
+                            <strong>Remote:</strong>
+                            ${assessment.remote_support === 'Yes' ?
+                                '<span class="badge bg-success support-badge">Yes</span>' :
+                                '<span class="badge bg-secondary support-badge">No</span>'}
+                        </span>
+                        <span>
+                            <strong>Adaptive:</strong>
+                            ${assessment.adaptive_support === 'Yes' ?
+                                '<span class="badge bg-success support-badge">Yes</span>' :
+                                '<span class="badge bg-secondary support-badge">No</span>'}
+                        </span>
+                    </div>
+                `;
+
+                resultsDiv.appendChild(card);
+            });
+
+            document.getElementById('results').style.display = 'block';
+        }
+    </script>
+</body>
+</html>
